@@ -16,24 +16,32 @@ struct MenuBarClickDeduplicatorTests {
     @Test("A delayed monitor callback is ignored even after a newer click")
     func delayedDelivery() {
         var clicks = MenuBarClickDeduplicator()
-        #expect(clicks.accept(number: 42, timestamp: 100))
-        #expect(clicks.accept(number: 43, timestamp: 101))
-        #expect(!clicks.accept(number: 42, timestamp: 100))
+        let accepted1 = clicks.accept(number: 42, timestamp: 100)
+        #expect(accepted1)
+        let accepted2 = clicks.accept(number: 43, timestamp: 101)
+        #expect(accepted2)
+        let accepted3 = clicks.accept(number: 42, timestamp: 100)
+        #expect(!accepted3)
     }
 
     @Test("Fast distinct clicks are retained rather than time-debounced")
     func rapidClicks() {
         var clicks = MenuBarClickDeduplicator()
-        #expect(clicks.accept(number: 42, timestamp: 100))
-        #expect(clicks.accept(number: 43, timestamp: 100.001))
+        let accepted4 = clicks.accept(number: 42, timestamp: 100)
+        #expect(accepted4)
+        let accepted5 = clicks.accept(number: 43, timestamp: 100.001)
+        #expect(accepted5)
     }
 
     @Test("Zero or reused event numbers still distinguish later clicks")
     func reusedNumber() {
         var clicks = MenuBarClickDeduplicator()
-        #expect(clicks.accept(number: 0, timestamp: 100))
-        #expect(!clicks.accept(number: 0, timestamp: 100))
-        #expect(clicks.accept(number: 0, timestamp: 101))
+        let accepted6 = clicks.accept(number: 0, timestamp: 100)
+        #expect(accepted6)
+        let accepted7 = clicks.accept(number: 0, timestamp: 100)
+        #expect(!accepted7)
+        let accepted8 = clicks.accept(number: 0, timestamp: 101)
+        #expect(accepted8)
     }
 
     @Test("Alternating button and empty-space clicks stay responsive")
