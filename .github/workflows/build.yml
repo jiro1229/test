@@ -13,6 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check resources and project
         run: python3 Scripts/verify-source.py
+      - name: Parse app and service Swift sources
+        run: find Ice Shared MenuBarItemService -name '*.swift' -print0 | xargs -0 xcrun swiftc -frontend -parse -swift-version 5
       - name: Check 1 - debug regression and login tests
         run: swift test --configuration debug
       - name: Check 2 - optimized regression and login tests

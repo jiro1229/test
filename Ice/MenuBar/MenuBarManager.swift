@@ -20,7 +20,7 @@ final class MenuBarManager: ObservableObject {
         guard
             section.isEnabled,
             clickDeduplicator.accept(number: event.eventNumber, timestamp: event.timestamp)
-        {
+        else {
             return
         }
         section.toggle()
