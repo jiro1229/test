@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: interaction stability and login startup.
 // Modified for Sora Bar on 2026-10-31. Original Ice attribution retained.
 //
 //  IceBar.swift
@@ -19,6 +20,8 @@ final class IceBarPanel: NSPanel {
 
     /// The currently displayed section.
     private(set) var currentSection: MenuBarSection.Name?
+
+    private var presentationRequest = PresentationRequest()
 
     /// Storage for internal observers.
     private var cancellables = Set<AnyCancellable>()
@@ -161,9 +164,10 @@ final class IceBarPanel: NSPanel {
     /// menu bar section.
     func show(section: MenuBarSection.Name, on screen: NSScreen) async {
         let requestedAt = ContinuousClock.now
-        guard let appState else {
+        guard let appState, !Task.isCancelled else {
             return
         }
+        let request = presentationRequest.begin()
 
         // IMPORTANT: We must set the navigation state and current section
         // before updating the caches.
@@ -192,6 +196,12 @@ final class IceBarPanel: NSPanel {
             } catch {
                 Logger.default.error("Cache update failed when showing IceBarPanel - \(error)")
             }
+        }
+
+        // A second click, screen change or newer request may have closed this
+        // panel while the cache refresh was suspended. Never reopen stale work.
+        guard presentationRequest.accepts(request, isCancelled: Task.isCancelled) else {
+            return
         }
 
         contentView = IceBarHostingView(
@@ -234,6 +244,7 @@ final class IceBarPanel: NSPanel {
     }
 
     override func close() {
+        presentationRequest.invalidate()
         super.close()
         contentView = nil
         currentSection = nil

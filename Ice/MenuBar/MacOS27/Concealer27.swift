@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: interaction stability and login startup.
 // Modified for Sora Bar on 2026-10-31. Original Ice attribution retained.
 //
 //  Concealer27.swift
@@ -61,6 +62,7 @@ final class Concealer27: ObservableObject {
     private weak var appState: AppState?
     private var observers = [NSObjectProtocol]()
     private var applyTask: Task<Void, Never>?
+    private var applyRequest = PresentationRequest()
     private var suspendedUntil: ContinuousClock.Instant?
 
     /// When concealment last changed, which is when the bar last started moving.
@@ -292,11 +294,17 @@ final class Concealer27: ObservableObject {
             return application.processIdentifier
         })
         lastChangeAt = .now
+        let request = applyRequest.begin()
         let previous = applyTask
         // Each method releases whatever the other holds before applying its own, so a change of
         // method never leaves both hiding at once, nor anything hidden by the one given up.
         let task = Task { [weak self, controller, native, logger] in
             await previous?.value
+            // Keep active transitions ordered, but skip queued snapshots made
+            // obsolete by subsequent clicks instead of replaying every toggle.
+            guard self?.applyRequest.accepts(request, isCancelled: Task.isCancelled) == true else {
+                return
+            }
             switch backend {
             case .native:
                 if controller.isActive {
@@ -334,6 +342,9 @@ final class Concealer27: ObservableObject {
         Task { [weak self] in
             await task.value
             try? await Task.sleep(for: .milliseconds(400))
+            guard self?.applyRequest.accepts(request, isCancelled: Task.isCancelled) == true else {
+                return
+            }
             await self?.appState?.itemManager.cacheItemsIfNeeded()
             await self?.checkStuckOverflow()
         }

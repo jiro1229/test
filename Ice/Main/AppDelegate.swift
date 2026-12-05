@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: interaction stability and login startup.
 //
 //  AppDelegate.swift
 //  Ice
@@ -43,6 +44,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         #endif
+
+        Task {
+            await appState.loginItemManager.performSetup()
+        }
 
         // Depending on the permissions state, either perform setup
         // or prompt to grant permissions.

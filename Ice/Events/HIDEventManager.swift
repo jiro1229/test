@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: interaction stability and login startup.
 // Modified for Sora Bar on 2026-10-31. Original Ice attribution retained.
 //
 //  HIDEventManager.swift
@@ -74,6 +75,14 @@ final class HIDEventManager: ObservableObject {
         }
         // Ice's own click that makes a display's menu bar active (see `ItemClicker27`).
         if event.cgEvent?.getIntegerValueField(.eventSourceUserData) == HIDEventManager.menuBarActivationMarker {
+            return event
+        }
+        // The status item's button owns this click. Cached menu-bar geometry
+        // can be stale during a reflow; treating it as empty space toggles twice.
+        if
+            let iconWindow = appState.menuBarManager.controlItem(withName: .visible)?.window,
+            event.window === iconWindow
+        {
             return event
         }
         switch event.type {
@@ -246,6 +255,7 @@ extension HIDEventManager {
     private func handleShowOnClick(appState: AppState, screen: NSScreen) {
         guard
             appState.settings.general.showOnClick,
+            !isMouseInsideIceIcon(appState: appState),
             isMouseInsideEmptyMenuBarSpace(appState: appState, screen: screen)
         else {
             return

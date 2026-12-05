@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: interaction stability and login startup.
 //
 //  AppState.swift
 //  Ice
@@ -18,6 +19,8 @@ final class AppState: ObservableObject {
 
     /// Model for the app's settings.
     let settings = AppSettings()
+
+    let loginItemManager = LoginItemManager()
 
     /// Model for the app's permissions.
     let permissions = AppPermissions()
