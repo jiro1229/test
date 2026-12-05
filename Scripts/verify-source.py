@@ -103,6 +103,7 @@ def main():
         if identifier == 'local.sorabar.app':
             app_configs.append(settings)
             assert settings['PRODUCT_NAME'] == 'SoraBar'
+            assert settings['MARKETING_VERSION'] == (ROOT / 'VERSION').read_text().strip()
             assert settings['INFOPLIST_KEY_CFBundleDisplayName'] == 'Sora Bar'
         elif identifier == 'local.sorabar.app.MenuBarItemService':
             xpc_configs.append(settings)

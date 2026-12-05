@@ -29,6 +29,12 @@ APP="$DERIVED/Build/Products/$CONFIGURATION/SoraBar.app"
 codesign --verify --deep --strict "$APP"
 /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist" \
     | grep -qx 'local.sorabar.app'
+EXPECTED_VERSION="$(tr -d '\r\n' < "$ROOT/VERSION")"
+ACTUAL_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+[[ "$ACTUAL_VERSION" == "$EXPECTED_VERSION" ]] || {
+    echo "Version mismatch: expected $EXPECTED_VERSION, got $ACTUAL_VERSION" >&2
+    exit 1
+}
 STAGING="$(mktemp -d "$OUTPUT/.sorabar.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
 ditto "$APP" "$STAGING/SoraBar.app"
