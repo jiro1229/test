@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: live permission checks and setup recovery.
 // Modified for Sora Bar on 2026-10-31. Original Ice attribution retained.
 //
 //  PermissionsView.swift
@@ -34,7 +35,11 @@ struct PermissionsView: View {
             headerView
                 .padding(.vertical)
 
-            permissionsStack
+            ScrollView {
+                permissionsStack
+                recoveryInstructions
+            }
+            .frame(height: 460)
 
             footerView
                 .padding(.vertical)
@@ -42,6 +47,9 @@ struct PermissionsView: View {
         .padding(.horizontal)
         .frame(width: 550)
         .fixedSize()
+        .onAppear {
+            manager.startAllChecks()
+        }
     }
 
     @ViewBuilder
@@ -88,6 +96,10 @@ struct PermissionsView: View {
     private var footerView: some View {
         HStack {
             quitButton
+            Button("Check Permissions Again") {
+                ScreenCapture.verifyPermissions()
+                manager.refreshAll()
+            }
             continueButton
         }
         .controlSize(.large)
@@ -106,13 +118,11 @@ struct PermissionsView: View {
     @ViewBuilder
     private var continueButton: some View {
         Button {
-            appState.dismissWindow(.permissions)
-
+            manager.refreshAll()
             guard manager.permissionsState != .missing else {
-                appState.performSetup(hasPermissions: false)
                 return
             }
-
+            appState.dismissWindow(.permissions)
             appState.performSetup(hasPermissions: true)
 
             Task {
@@ -150,22 +160,7 @@ struct PermissionsView: View {
                     }
                 }
 
-                Button {
-                    permission.performRequest()
-                    Task {
-                        await permission.waitForPermission()
-                        appState.activate(withPolicy: .regular)
-                        appState.openWindow(.permissions)
-                    }
-                } label: {
-                    if permission.hasPermission {
-                        Text("Permission Granted")
-                            .foregroundStyle(.green)
-                    } else {
-                        Text("Grant Permission")
-                    }
-                }
-                .allowsHitTesting(!permission.hasPermission)
+                PermissionRequestButton(permission: permission)
 
                 if !permission.isRequired {
                     CalloutBox("Sora Bar can work in a limited mode without this permission.") {
@@ -177,5 +172,35 @@ struct PermissionsView: View {
             .padding(10)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    private var recoveryInstructions: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("If access is enabled but not detected, quit Sora Bar and reopen it from Applications.")
+            Text("After an update, macOS may retain permission for an older copy. Remove the old Sora Bar entry in System Settings and add this copy again.")
+            Text(Bundle.main.bundlePath)
+                .textSelection(.enabled)
+                .foregroundStyle(.secondary)
+        }
+        .font(.caption)
+        .padding()
+    }
+}
+
+private struct PermissionRequestButton: View {
+    @ObservedObject var permission: Permission
+
+    var body: some View {
+        Button {
+            permission.performRequest()
+        } label: {
+            if permission.hasPermission {
+                Text("Permission Granted")
+                    .foregroundStyle(.green)
+            } else {
+                Text("Grant Permission")
+            }
+        }
+        .disabled(permission.hasPermission)
     }
 }

@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: live permission checks and setup recovery.
 //
 //  ScreenCapture.swift
 //  Ice
@@ -5,57 +6,67 @@
 
 import CoreGraphics
 import ScreenCaptureKit
+import os.lock
 
 /// A namespace for screen capture operations.
 enum ScreenCapture {
+    private static let authorization = OSAllocatedUnfairLock(initialState: ScreenCaptureAuthorizationState())
 
     // MARK: Permissions
 
     /// Returns a Boolean value that indicates whether the app has screen
     /// capture permissions.
     static func checkPermissions() -> Bool {
-        for windowID in Bridging.getMenuBarWindowList(option: [.itemsOnly, .activeSpace]) {
-            guard
-                let window = WindowInfo(windowID: windowID),
-                window.owningApplication != .current // Skip windows we own.
-            else {
-                continue
-            }
-            return window.title != nil
-        }
-        // CGPreflightScreenCaptureAccess() only returns an initial value,
-        // but we can use it as a fallback.
-        return CGPreflightScreenCaptureAccess()
+        let preflight = CGPreflightScreenCaptureAccess()
+        return authorization.withLock { $0.isGranted(preflight: preflight) }
     }
 
     /// Returns a Boolean value that indicates whether the app has screen
     /// capture permissions.
     ///
-    /// This function caches its initial result and returns it on subsequent
-    /// calls. Pass `true` to the `reset` parameter to replace the cached
-    /// result with a newly computed value.
-    static func cachedCheckPermissions(reset: Bool = false) -> Bool {
-        enum Context {
-            static var cachedResult: Bool?
-        }
-        if !reset, let result = Context.cachedResult {
-            return result
-        }
-        let result = checkPermissions()
-        Context.cachedResult = result
-        return result
+    /// Keep the old call signature, but never retain a negative startup result
+    /// after the user grants access in System Settings.
+    static func cachedCheckPermissions(reset _: Bool = false) -> Bool {
+        checkPermissions()
     }
 
     /// Requests screen capture permissions.
     static func requestPermissions() {
-        if #available(macOS 15.0, *) {
-            // CGRequestScreenCaptureAccess() is broken on macOS 15. We can
-            // try accessing SCShareableContent to trigger a request if the
-            // user doesn't have permissions.
-            // TODO: Find out if we still need this as of macOS 26.
-            SCShareableContent.getWithCompletionHandler { _, _ in }
-        } else {
+        authorization.withLock { $0.hasRequested = true }
+        if #unavailable(macOS 15.0) {
             CGRequestScreenCaptureAccess()
+        }
+        verifyPermissions()
+    }
+
+    static func verifyPermissionsIfRequested() {
+        if authorization.withLock({ $0.hasRequested }) {
+            verifyPermissions()
+        }
+    }
+
+    /// Run after a user request/recheck, not on the one-second polling timer.
+    /// This can ask macOS to confirm access, so coalesce overlapping requests.
+    static func verifyPermissions() {
+        let shouldCheck = authorization.withLock { state in
+            state.hasRequested = true
+            guard !state.isChecking else {
+                return false
+            }
+            state.isChecking = true
+            return true
+        }
+        guard shouldCheck else {
+            return
+        }
+        SCShareableContent.getWithCompletionHandler { content, error in
+            authorization.withLock {
+                $0.verifiedByCaptureKit = error == nil && content != nil
+                $0.isChecking = false
+            }
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: ScreenCaptureAuthorizationState.didChangeNotification, object: nil)
+            }
         }
     }
 

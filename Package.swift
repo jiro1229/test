@@ -9,6 +9,18 @@ let package = Package(
     platforms: [.macOS(.v14)],
     targets: [
         .target(
+            name: "SoraBarPermissions",
+            path: "Ice/Permissions",
+            exclude: ["PermissionTypes.swift", "PermissionsView.swift", "PermissionsWindow.swift"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        .testTarget(
+            name: "SoraBarPermissionsTests",
+            dependencies: ["SoraBarPermissions"],
+            path: "Tests/SoraBarPermissionsTests",
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        .target(
             name: "SoraBarStartup",
             path: "Ice/Startup",
             exclude: ["LoginItemSettingsView.swift"],

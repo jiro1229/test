@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: live permission checks and setup recovery.
 //
 //  Permission.swift
 //  Ice
@@ -36,9 +37,6 @@ class Permission: ObservableObject, Identifiable {
     /// Observer that runs on a timer to check permissions.
     private var timerCancellable: AnyCancellable?
 
-    /// Observer that observes the ``hasPermission`` property.
-    private var hasPermissionCancellable: AnyCancellable?
-
     /// Creates a permission.
     ///
     /// - Parameters:
@@ -63,47 +61,37 @@ class Permission: ObservableObject, Identifiable {
         self.check = check
         self.request = request
         self.hasPermission = check()
-        configureCancellables()
+        startCheck()
     }
 
     /// Sets up the internal observers for the permission.
-    private func configureCancellables() {
-        timerCancellable = Timer.publish(every: 1, on: .main, in: .default)
+    func startCheck() {
+        timerCancellable?.cancel()
+        timerCancellable = Timer.publish(every: 1, on: .main, in: .common)
             .autoconnect()
             .merge(with: Just(.now))
             .sink { [weak self] _ in
                 guard let self else {
                     return
                 }
-                hasPermission = check()
+                refresh()
             }
+    }
+
+    /// Read the current OS state, including after returning from System Settings.
+    func refresh() {
+        let granted = check()
+        if hasPermission != granted {
+            hasPermission = granted
+        }
     }
 
     /// Performs the request and opens the System Settings app to the appropriate pane.
     func performRequest() {
         request()
+        refresh()
         if let settingsURL {
             NSWorkspace.shared.open(settingsURL)
-        }
-    }
-
-    /// Asynchronously waits for the app to be granted this permission.
-    func waitForPermission() async {
-        configureCancellables()
-        guard !hasPermission else {
-            return
-        }
-        return await withCheckedContinuation { continuation in
-            hasPermissionCancellable = $hasPermission.sink { [weak self] hasPermission in
-                guard let self else {
-                    continuation.resume()
-                    return
-                }
-                if hasPermission {
-                    hasPermissionCancellable?.cancel()
-                    continuation.resume()
-                }
-            }
         }
     }
 
@@ -111,51 +99,5 @@ class Permission: ObservableObject, Identifiable {
     func stopCheck() {
         timerCancellable?.cancel()
         timerCancellable = nil
-        hasPermissionCancellable?.cancel()
-        hasPermissionCancellable = nil
-    }
-}
-
-// MARK: - AccessibilityPermission
-
-final class AccessibilityPermission: Permission {
-    init() {
-        super.init(
-            title: "Accessibility",
-            details: [
-                "Get real-time information about the menu bar.",
-                "Arrange menu bar items.",
-            ],
-            isRequired: true,
-            settingsURL: nil,
-            check: {
-                AXHelpers.isProcessTrusted()
-            },
-            request: {
-                AXHelpers.isProcessTrusted(prompt: true)
-            }
-        )
-    }
-}
-
-// MARK: - ScreenRecordingPermission
-
-final class ScreenRecordingPermission: Permission {
-    init() {
-        super.init(
-            title: "Screen Recording",
-            details: [
-                "Change the menu bar's appearance.",
-                "Display images of individual menu bar items.",
-            ],
-            isRequired: false,
-            settingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"),
-            check: {
-                ScreenCapture.checkPermissions()
-            },
-            request: {
-                ScreenCapture.requestPermissions()
-            }
-        )
     }
 }
