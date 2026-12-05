@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: interaction stability and login startup.
 // Modified for Sora Bar on 2026-10-31. Original Ice attribution retained.
 //
 //  HIDEventManager.swift
@@ -76,9 +77,17 @@ final class HIDEventManager: ObservableObject {
         if event.cgEvent?.getIntegerValueField(.eventSourceUserData) == HIDEventManager.menuBarActivationMarker {
             return event
         }
+        // The status item's button owns this click. Cached menu-bar geometry
+        // can be stale during a reflow; treating it as empty space toggles twice.
+        if
+            let iconWindow = appState.menuBarManager.controlItem(withName: .visible)?.window,
+            event.window === iconWindow
+        {
+            return event
+        }
         switch event.type {
         case .leftMouseDown:
-            handleShowOnClick(appState: appState, screen: screen)
+            handleShowOnClick(with: event, appState: appState, screen: screen)
             handleSmartRehide(with: event, appState: appState, screen: screen)
         case .rightMouseDown:
             handleSecondaryContextMenu(appState: appState, screen: screen)
@@ -243,9 +252,10 @@ extension HIDEventManager {
 
     // MARK: Handle Show On Click
 
-    private func handleShowOnClick(appState: AppState, screen: NSScreen) {
+    private func handleShowOnClick(with event: NSEvent, appState: AppState, screen: NSScreen) {
         guard
             appState.settings.general.showOnClick,
+            !isMouseInsideIceIcon(appState: appState),
             isMouseInsideEmptyMenuBarSpace(appState: appState, screen: screen)
         else {
             return
@@ -274,7 +284,7 @@ extension HIDEventManager {
                 return
             }
 
-            targetSection.toggle()
+            appState.menuBarManager.toggle(targetSection, for: event)
         }
     }
 

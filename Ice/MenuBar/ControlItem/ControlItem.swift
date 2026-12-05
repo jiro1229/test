@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: interaction stability and login startup.
 // Modified for Sora Bar on 2026-10-31. Original Ice attribution retained.
 //
 //  ControlItem.swift
@@ -562,11 +563,11 @@ final class ControlItem {
 
         switch event.type {
         case .leftMouseDown:
-            let modifierFlags = NSEvent.modifierFlags
+            let modifierFlags = event.modifierFlags.intersection([.control, .option, .command, .shift])
 
-            // Running this from a Task seems to improve the visual
-            // responsiveness of the status item's button.
-            Task {
+            // Update the section synchronously so a second click sees the
+            // previous intent, rather than queueing multiple deferred toggles.
+            do {
                 if modifierFlags == .control {
                     showMenu()
                     return
@@ -577,7 +578,7 @@ final class ControlItem {
                     let section = menuBarManager.section(withName: .alwaysHidden),
                     section.isEnabled
                 {
-                    section.toggle()
+                    menuBarManager.toggle(section, for: event)
                     return
                 }
 
@@ -585,7 +586,7 @@ final class ControlItem {
                     let section = menuBarManager.section(withName: sectionName),
                     section.isEnabled
                 {
-                    section.toggle()
+                    menuBarManager.toggle(section, for: event)
                 }
             }
         case .rightMouseUp:

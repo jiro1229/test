@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: interaction stability and login startup.
 // Modified for Sora Bar on 2026-10-31. Original Ice attribution retained.
 //
 //  MenuBarSection.swift
@@ -54,6 +55,8 @@ final class MenuBarSection {
     /// An event monitor that handles starting the rehide timer when the mouse
     /// is outside of the menu bar.
     private var rehideMonitor: EventMonitor?
+
+    private var presentationTask: Task<Void, Never>?
 
     /// A Boolean value that indicates whether the Sora Panel should be used.
     private var useIceBar: Bool {
@@ -161,6 +164,13 @@ final class MenuBarSection {
         }
 
         if useIceBar {
+            guard let screen = screenForIceBar else {
+                return
+            }
+            for section in menuBarManager.sections {
+                section.presentationTask?.cancel()
+                section.presentationTask = nil
+            }
             // Make sure hidden and always-hidden control items are collapsed.
             // Still update the visible control item (Sora Bar icon) state to show
             // its alternate icon.
@@ -173,16 +183,16 @@ final class MenuBarSection {
                 }
             }
 
-            if let screen = screenForIceBar {
-                Task {
-                    switch name {
-                    case .visible, .hidden:
-                        await menuBarManager.iceBarPanel.show(section: .hidden, on: screen)
-                    case .alwaysHidden:
-                        await menuBarManager.iceBarPanel.show(section: .alwaysHidden, on: screen)
-                    }
-                    startRehideChecks()
+            let target: Name = name == .alwaysHidden ? .alwaysHidden : .hidden
+            presentationTask = Task { [weak self] in
+                guard !Task.isCancelled else {
+                    return
                 }
+                await menuBarManager.iceBarPanel.show(section: target, on: screen)
+                guard !Task.isCancelled, menuBarManager.iceBarPanel.currentSection == target else {
+                    return
+                }
+                self?.startRehideChecks()
             }
 
             updateConcealment27()
@@ -210,8 +220,18 @@ final class MenuBarSection {
 
     /// Hides the section.
     func hide() {
+        // Also cancel work which has been scheduled but has not begun yet.
+        presentationTask?.cancel()
+        presentationTask = nil
         guard let menuBarManager, !isHidden else {
             return
+        }
+
+        if useIceBar {
+            for section in menuBarManager.sections {
+                section.presentationTask?.cancel()
+                section.presentationTask = nil
+            }
         }
 
         menuBarManager.iceBarPanel.close() // Make sure Sora Panel is always closed.

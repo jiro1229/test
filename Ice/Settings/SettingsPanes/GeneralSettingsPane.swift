@@ -1,10 +1,10 @@
+// Modified for Sora Bar on 2026-12-05: interaction stability and login startup.
 // Modified for Sora Bar on 2026-10-31. Original Ice attribution retained.
 //
 //  GeneralSettingsPane.swift
 //  Ice
 //
 
-import LaunchAtLogin
 import SwiftUI
 
 struct GeneralSettingsPane: View {
@@ -73,7 +73,7 @@ struct GeneralSettingsPane: View {
 
     @ViewBuilder
     private var appOptions: some View {
-        LaunchAtLogin.Toggle()
+        LoginItemSettingsView(manager: appState.loginItemManager)
     }
 
     // MARK: Ice Icon Options

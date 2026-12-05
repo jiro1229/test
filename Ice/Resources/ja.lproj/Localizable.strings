@@ -1,4 +1,12 @@
 /* Sora Bar partial Japanese localization. Created 2026-10-31. GPL-3.0. */
+"Check Permissions Again" = "権限を再確認";
+"If access is enabled but not detected, quit Sora Bar and reopen it from Applications." = "許可済みでも反映されない場合は、Sora Barを終了し、Applications（アプリケーション）から起動し直してください。";
+"After an update, macOS may retain permission for an older copy. Remove the old Sora Bar entry in System Settings and add this copy again." = "更新前のアプリに対する許可が残っている場合があります。システム設定の古いSora Barの登録を削除し、以下の場所にあるアプリを追加し直してください。";
+"Launch Sora Bar at login" = "ログイン時にSora Barを自動起動";
+"Install Sora Bar in Applications before enabling automatic launch." = "自動起動を設定する前に、Sora BarをApplications（アプリケーション）へ移動してください。";
+"Approve Sora Bar in System Settings to finish enabling automatic launch." = "自動起動を有効にするには、システム設定でSora Barを承認してください。";
+"Open Login Items Settings" = "ログイン項目の設定を開く";
+"Automatic launch could not be changed. Please check System Settings." = "自動起動の設定を変更できませんでした。システム設定を確認してください。";
 "General" = "一般";
 "Menu Bar Layout" = "メニューバーの配置";
 "Menu Bar Appearance" = "メニューバーの外観";

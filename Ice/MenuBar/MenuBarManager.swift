@@ -1,3 +1,4 @@
+// Modified for Sora Bar on 2026-12-05: physical click deduplication.
 // Modified for Sora Bar on 2026-10-31. Original Ice attribution retained.
 //
 //  MenuBarManager.swift
@@ -11,6 +12,20 @@ import SwiftUI
 /// Manager for the state of the menu bar.
 @MainActor
 final class MenuBarManager: ObservableObject {
+    private var clickDeduplicator = MenuBarClickDeduplicator()
+
+    /// Share event identity across visible/hidden sections, since the icon and
+    /// empty-space monitor can receive the same click while macOS reflows items.
+    func toggle(_ section: MenuBarSection, for event: NSEvent) {
+        guard
+            section.isEnabled,
+            clickDeduplicator.accept(number: event.eventNumber, timestamp: event.timestamp)
+        else {
+            return
+        }
+        section.toggle()
+    }
+
     /// Information for the menu bar's average color.
     @Published private(set) var averageColorInfo: MenuBarAverageColorInfo?
 
