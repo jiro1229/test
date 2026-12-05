@@ -566,7 +566,7 @@ final class ControlItem {
             let modifierFlags = event.modifierFlags.intersection([.control, .option, .command, .shift])
 
             // Update the section synchronously so a second click sees the
-            // previous intent, rather than queueing multiple detached toggles.
+            // previous intent, rather than queueing multiple deferred toggles.
             do {
                 if modifierFlags == .control {
                     showMenu()
@@ -578,7 +578,7 @@ final class ControlItem {
                     let section = menuBarManager.section(withName: .alwaysHidden),
                     section.isEnabled
                 {
-                    section.toggle()
+                    menuBarManager.toggle(section, for: event)
                     return
                 }
 
@@ -586,7 +586,7 @@ final class ControlItem {
                     let section = menuBarManager.section(withName: sectionName),
                     section.isEnabled
                 {
-                    section.toggle()
+                    menuBarManager.toggle(section, for: event)
                 }
             }
         case .rightMouseUp:

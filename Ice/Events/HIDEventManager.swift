@@ -87,7 +87,7 @@ final class HIDEventManager: ObservableObject {
         }
         switch event.type {
         case .leftMouseDown:
-            handleShowOnClick(appState: appState, screen: screen)
+            handleShowOnClick(with: event, appState: appState, screen: screen)
             handleSmartRehide(with: event, appState: appState, screen: screen)
         case .rightMouseDown:
             handleSecondaryContextMenu(appState: appState, screen: screen)
@@ -252,7 +252,7 @@ extension HIDEventManager {
 
     // MARK: Handle Show On Click
 
-    private func handleShowOnClick(appState: AppState, screen: NSScreen) {
+    private func handleShowOnClick(with event: NSEvent, appState: AppState, screen: NSScreen) {
         guard
             appState.settings.general.showOnClick,
             !isMouseInsideIceIcon(appState: appState),
@@ -284,7 +284,7 @@ extension HIDEventManager {
                 return
             }
 
-            targetSection.toggle()
+            appState.menuBarManager.toggle(targetSection, for: event)
         }
     }
 
