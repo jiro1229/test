@@ -81,13 +81,6 @@ final class MenuBarSection {
     /// A Boolean value that indicates whether the section is hidden.
     var isHidden: Bool {
         if useIceBar {
-            guard let screen = screenForIceBar else {
-                return
-            }
-            for section in menuBarManager.sections {
-                section.presentationTask?.cancel()
-                section.presentationTask = nil
-            }
             if controlItem.state == .showSection {
                 return false
             }
@@ -171,6 +164,13 @@ final class MenuBarSection {
         }
 
         if useIceBar {
+            guard let screen = screenForIceBar else {
+                return
+            }
+            for section in menuBarManager.sections {
+                section.presentationTask?.cancel()
+                section.presentationTask = nil
+            }
             // Make sure hidden and always-hidden control items are collapsed.
             // Still update the visible control item (Sora Bar icon) state to show
             // its alternate icon.
